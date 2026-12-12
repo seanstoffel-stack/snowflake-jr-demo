@@ -8,3 +8,6 @@ gatherUsageStats = false
 [theme]
 base = "light"
 primaryColor = "#1F6FB2"
+
+[client]
+toolbarMode = "minimal"

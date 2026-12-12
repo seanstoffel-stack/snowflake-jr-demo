@@ -28,7 +28,7 @@ def add_system(con):
         con.execute(f"CREATE TABLE IF NOT EXISTS plan.{t_} AS SELECT * FROM read_csv_auto('{REPO}/data/headcount/{f_}.csv')")
     con.execute(f"CREATE TABLE IF NOT EXISTS core.employees AS SELECT * FROM read_csv_auto('{REPO}/data/employees.csv')")
     con.execute(f"CREATE TABLE IF NOT EXISTS core.v_hc_roster AS SELECT EMPLOYEE_ID employee_id, EMPLOYEE_NAME employee_name, DEPT_ID dept_id, JOB_TITLE job_title, JOB_LEVEL job_level, LOCATION location, REGION region, START_DATE start_date, "
-                f"CAST(NULL AS DOUBLE) base_salary_usd, CAST(NULL AS DOUBLE) bonus_target_pct, CAST(NULL AS DOUBLE) benefits_load_pct, CAST(NULL AS DOUBLE) sbc_grant_usd, SBC_VEST_YEARS sbc_vest_years, STATUS status FROM read_csv_auto('{REPO}/data/headcount/hc_roster.csv')")
+                f"base_salary_usd, bonus_target_pct, benefits_load_pct, sbc_grant_usd, SBC_VEST_YEARS sbc_vest_years, STATUS status FROM read_csv_auto('{REPO}/data/headcount/hc_roster.csv')")
     con.execute(f"CREATE TABLE IF NOT EXISTS plan.v_hc_people_cost AS SELECT 'ACTUAL' version, DATE '2027-01-01' period, DEPT_ID dept_id, COUNT(*) ending_headcount, "
                 f"SUM(BASE_SALARY_USD*(1+BONUS_TARGET_PCT)*(1+BENEFITS_LOAD_PCT))/12 people_cost_usd, SUM(BASE_SALARY_USD*(1+BONUS_TARGET_PCT)*(1+BENEFITS_LOAD_PCT))/COUNT(*) annualized_cost_per_head FROM read_csv_auto('{REPO}/data/headcount/hc_roster.csv') GROUP BY DEPT_ID")
     con.execute(f"CREATE TABLE IF NOT EXISTS plan.hc_monthly AS SELECT 'ACTUAL' version, DATE '2027-01-01' period")

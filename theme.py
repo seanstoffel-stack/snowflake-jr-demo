@@ -23,7 +23,9 @@ from typing import Iterable, Optional, Sequence
 import pandas as pd
 import streamlit as st
 
-APP_TITLE = "Snowflake Jr. Planning"
+APP_TITLE = "Snowflake Jr. Finance & Accounting Suite"
+APP_TITLE_SHORT = "Snowflake Jr. F&A Suite"   # phone header and browser tab
+APP_TAGLINE = "Planning, close, reconciliations, AP/AR and reporting on Snowflake."
 COMPANY = "Snowflake Jr. (Demo)"
 
 # ---------------------------------------------------------------- colors (navy / blue on white and light grey)
@@ -252,6 +254,11 @@ h3 { font-size: 1.05rem; margin-top: .6rem; }
 .sj-appbar { position: fixed; top: 0; left: 0; right: 0; height: 3rem; z-index: 1000100; display: flex; align-items: center;
   padding: 0 1.2rem 0 3.4rem; background: transparent; color: #FFFFFF; font-size: 0.95rem; pointer-events: none; white-space: nowrap; overflow: hidden; }
 .sj-appbar b { font-weight: 700; letter-spacing: .02em; }
+.sj-appbar .sj-name-short { display: none; }
+/* Desktop with the page menu open: start the app bar after the sidebar, so the longer product name is not drawn over it. */
+@media (min-width: 641px) {
+  body:has([data-testid="stSidebar"][aria-expanded="true"]) .sj-appbar { padding-left: 17rem; }
+}
 .sj-appbar .sj-dot { color: %(SKY)s; margin: 0 .55rem; }
 .sj-appbar .sj-tag { margin-left: .8rem; font-size: .72rem; background: rgba(255,255,255,.14); padding: 2px 8px; border-radius: 10px; }
 .sj-title { display: flex; align-items: baseline; gap: .8rem; border-bottom: 1px solid %(BORDER)s; padding-bottom: .4rem; margin-bottom: .8rem; }
@@ -306,7 +313,8 @@ div[data-testid="stExpander"] details { border-color: %(BORDER)s; }
 @media (max-width: 640px) {
   .block-container { padding-left: .8rem !important; padding-right: .8rem !important; padding-top: 4.1rem !important; }
   .sj-appbar { font-size: .85rem; padding-right: .6rem; height: 3.75rem; }
-  .sj-appbar .sj-dot, .sj-appbar .sj-sub, .sj-appbar .sj-tag { display: none; }
+  .sj-appbar .sj-dot, .sj-appbar .sj-sub, .sj-appbar .sj-tag, .sj-appbar .sj-name-full { display: none; }
+  .sj-appbar .sj-name-short { display: inline; }
   .sj-title { flex-wrap: wrap; gap: .1rem .6rem; }
   .sj-title h1 { font-size: 1.2rem; }
   .sj-title .sj-ctx { margin-left: 0; flex-basis: 100%%; }
@@ -318,6 +326,13 @@ div[data-testid="stExpander"] details { border-color: %(BORDER)s; }
   table.sj-grid td, table.sj-grid th { padding-left: .4rem; padding-right: .4rem; }
   table.sj-grid td:first-child, table.sj-grid th:first-child { position: sticky; left: 0; background: #FFFFFF; z-index: 1; }
   table.sj-grid th:first-child { background: %(NAVY)s; z-index: 2; }
+  /* Phone: the pinned Line / account column is capped at about 45%% of the screen and long names wrap, so the value columns are visible
+     without scrolling. Without the cap the column grows to the longest account name and fills the whole phone width. */
+  table.sj-grid:not(.scroll) td:first-child, table.sj-grid:not(.scroll) th:first-child { width: 44vw; min-width: 44vw; max-width: 44vw; white-space: normal; overflow-wrap: break-word; word-break: normal; line-height: 1.25; }
+  /* ...and narrow enough that the compact phone view (full-year total, budget, variance) fits without sideways scrolling down to 375px. */
+  table.sj-grid:not(.scroll) td:first-child, table.sj-grid:not(.scroll) th:first-child { width: 34vw; min-width: 34vw; max-width: 34vw; }
+  table.sj-grid:not(.scroll) td:first-child { font-size: .78rem; }
+  table.sj-grid:not(.scroll) td { padding-top: .42rem; padding-bottom: .42rem; }
   .stTabs [data-baseweb="tab"] { padding: .35rem .6rem; font-size: .8rem; }
   div[data-testid="stMetric"] { padding: .4rem .5rem; }
 }
@@ -384,8 +399,8 @@ def page_nav(nav: dict) -> None:
 
 def inject_css() -> None:
     st.markdown(_CSS, unsafe_allow_html=True)
-    st.markdown('<div class="sj-appbar"><b>%s</b><span class="sj-dot">|</span><span class="sj-sub">Planning &amp; Operations</span>'
-                '<span class="sj-tag">offline demo · synthetic data</span></div>' % html.escape(APP_TITLE), unsafe_allow_html=True)
+    st.markdown('<div class="sj-appbar"><b class="sj-name-full">%s</b><b class="sj-name-short">%s</b><span class="sj-dot">|</span><span class="sj-sub">%s</span>'
+                '<span class="sj-tag">offline demo · synthetic data</span></div>' % (html.escape(APP_TITLE), html.escape(APP_TITLE_SHORT), html.escape(APP_TAGLINE)), unsafe_allow_html=True)
 
 
 def page_header(title: str, section: str = "", context: str = "") -> None:

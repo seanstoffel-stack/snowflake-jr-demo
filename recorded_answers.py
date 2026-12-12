@@ -1,4 +1,4 @@
-"""Recorded agent answers: five real questions put to the Snowflake Cortex Agent on the live trial, with the agent's answer and the SQL it generated."""
+"""Recorded agent answers: real questions put to the Snowflake Cortex Agent on the live trial, with the agent's answer and the SQL it generated."""
 import json
 import os
 

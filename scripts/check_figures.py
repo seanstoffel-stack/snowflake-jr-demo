@@ -75,8 +75,12 @@ kp = M.q_kpi(); r = kp[kp.FISCAL_YEAR == 2027].iloc[0]
 check("FY2027 RPO ($K)", r.RPO_USD, 37699.5)
 check("FY2027 deferred revenue ($K)", r.DEFERRED_REVENUE_USD, 5202.9)
 # 6. The recorded answers quote the same numbers
+# Only answers that came out correct are published: the allowlist in build_recorded_answers.py (Q5 failed the bp_40 accuracy test, Q6 gave no range).
 ans = {a["n"]: a["answer"] for a in json.load(open(os.path.join(ROOT, "recorded_answers.json"), encoding="utf-8"))}
-for n, needle in ((1, "$48,329.3K"), (1, "$45,186.1K"), (1, "$7,594.6K"), (2, "$2,051.8K"), (4, "$3,622.9K"), (4, "$290.2K"), (5, "$46,866.7K")):
+ok = sorted(ans) == [1, 2, 3, 4]
+print("%s recorded answers are exactly questions 1-4 (got %s)" % ("PASS" if ok else "FAIL", sorted(ans)))
+if not ok: fails.append("recorded answer set")
+for n, needle in ((1, "$48,329.3K"), (1, "$45,186.1K"), (1, "$7,594.6K"), (2, "$2,051.8K"), (4, "$3,622.9K"), (4, "$290.2K")):
     ok = needle in ans[n]
     print("%s recorded answer %d contains %s" % ("PASS" if ok else "FAIL", n, needle))
     if not ok: fails.append("answer %d %s" % (n, needle))

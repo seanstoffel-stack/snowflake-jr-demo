@@ -138,8 +138,8 @@ def q_anom():
 
 def q_roster():
     r = pd.read_csv(os.path.join(D, "headcount", "hc_roster.csv"))
-    r["BASE_SALARY_USD"] = None      # masked for the app's read-only role, as in Snowflake
-    r["SBC_GRANT_USD"] = None
+    # Offline showcase: the synthetic roster compensation is shown, like the requisitions table. (In Snowflake the live app's
+    # read-only role sees these columns masked; see the report.)
     return r
 
 

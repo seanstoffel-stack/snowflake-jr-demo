@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Privacy scan of this folder (and a file listing of the screenshots folder). Exit code 1 if anything outside the allow-list is found.
 Looks for: Snowflake account URLs / identifiers, emails, phone numbers, street addresses, real-person and employer/client names,
-credentials and key material. Usage: python3 scripts/privacy_scan.py [screenshots_dir]"""
+credentials and key material, and any agency branding Sean asked to remove. Usage: python3 scripts/privacy_scan.py [screenshots_dir]"""
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,6 +13,7 @@ PATTERNS = {
     "phone number": r"(?<![\d.])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d.])",
     "street address / home city": r"(?i)\b\d{2,5}\s+[A-Z][a-z]+\s+(St|Street|Ave|Avenue|Ct|Court|Rd|Road|Blvd|Dr|Drive|Ln|Lane)\b|Lombard|La Lanne|Roseville|Los Altos",
     "employer / client / private name": r"(?i)onscale|neato|highspring|stoffel(?<!sean stoffel)|nydal|\bmize\b|hanou|tyra\b|jefferson capital|unifin|redox",
+    "agency branding": r"(?i)" + "20" + "/" + "20|" + "2020" + "solutions",   # built from parts so this scanner file itself has no hit
     "credential / key material": r"(?i)password\s*[:=]\s*\S+|passwd\s*[:=]|api[_-]?key\s*[:=]|secret\s*[:=]\s*\S+|token\s*[:=]\s*[A-Za-z0-9_\-]{12,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-",
 }
 ALLOW = {  # (pattern name, regex of the matched text) that were reviewed and are fine
