@@ -6,6 +6,8 @@ A synthetic finance demo by Sean Stoffel (personal project).
 
 All data is synthetic. Agent answers were recorded from a live Snowflake Cortex Agent trial.
 
+**Snowflake source:** the live build (setup SQL `sql/00`-`32`, the semantic view, the Cortex Agent and the Streamlit-in-Snowflake app) is in [seanstoffel-stack/snowflake-fpa-forecast](https://github.com/seanstoffel-stack/snowflake-fpa-forecast). Snowflake installs the app straight from that repo through a Git repository object.
+
 This is an offline copy of the Snowflake Jr. Finance & Accounting Suite app that runs in Snowflake. It is plain Streamlit with no Snowflake connection and no secrets. Entry file: `app.py`.
 
 ## Run it

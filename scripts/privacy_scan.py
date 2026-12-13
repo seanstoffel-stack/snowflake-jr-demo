@@ -37,8 +37,11 @@ for dp, dn, fn in os.walk(ROOT):
                 if any(re.search(a, m.group(0)) for a in ALLOW.get(name, [])):
                     continue
                 hits.append((name, os.path.relpath(p, ROOT), text.count("\n", 0, m.start()) + 1, m.group(0)[:60]))
-# "Sean Stoffel" is allowed; any other use of the surname is caught above because the lookbehind rejects it only after "Sean ".
-hits = [h for h in hits if not (h[0].startswith("employer") and h[3].lower() == "stoffel" and "sean stoffel" in open(os.path.join(ROOT, h[1]), encoding="utf-8").read().splitlines()[h[2] - 1].lower())]
+# "Sean Stoffel" and the public GitHub handle "seanstoffel-stack" are allowed; any other use of the surname is caught above.
+def _ok_line(line):
+    line = line.lower().replace("seanstoffel-stack", "")
+    return "stoffel" not in line.replace("sean stoffel", "")
+hits = [h for h in hits if not (h[0].startswith("employer") and h[3].lower() == "stoffel" and _ok_line(open(os.path.join(ROOT, h[1]), encoding="utf-8").read().splitlines()[h[2] - 1]))]
 print("scanned %d text files under %s" % (scanned, os.path.basename(ROOT)))
 for h in hits[:200]:
     print("HIT  %-34s %s:%d  %r" % h)
