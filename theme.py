@@ -20,6 +20,7 @@ import math
 from dataclasses import dataclass
 from typing import Iterable, Optional, Sequence
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -375,6 +376,11 @@ div[data-testid="stExpander"] details { border-color: %(BORDER)s; }
   table.sj-grid:not(.sj-wide):not(.scroll):not(.wrap) th:not(:first-child) {
     white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.15;
   }
+  /* Side-by-side columns shrink to a sliver on a phone and clip chart labels. Stack them so each chart uses the full width. */
+  div[data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: .6rem !important; }
+  div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+    flex: 1 1 100%% !important; width: 100%% !important; min-width: 100%% !important;
+  }
   .stTabs [data-baseweb="tab"] { padding: .35rem .6rem; font-size: .8rem; }
   div[data-testid="stMetric"] { padding: .4rem .5rem; }
 }
@@ -561,16 +567,16 @@ def money_column(label: str, unit: str = "$K"):
 def style_chart(chart, height: int = 280, legend_symbol: str = "square"):
     """One light Altair template for every chart: white background, dark readable labels, light gridlines, brand palette.
     The Streamlit theme is bypassed (see show_chart) so a dark Snowsight / browser theme cannot turn charts black."""
-    return (chart.properties(height=height, padding={"left": 6, "right": 12, "top": 6, "bottom": 10})
+    return (chart.properties(height=height, padding={"left": 4, "right": 8, "top": 4, "bottom": 4})
             .configure(background="#FFFFFF", font="Inter, Segoe UI, Helvetica, Arial, sans-serif")
             .configure_view(fill="#FFFFFF", strokeWidth=0)
             .configure_axis(labelColor=AXIS_TEXT, titleColor=AXIS_TEXT, labelFontSize=11, titleFontSize=11, titleFontWeight="normal",
-                            gridColor=GRID, domainColor="#B8C2CE", tickColor="#B8C2CE", labelPadding=5, titlePadding=8)
-            .configure_axisTemporal(labelOverlap="greedy", tickCount=8)
-            .configure_axisX(labelOverlap="greedy", labelSeparation=12)
+                            gridColor=GRID, domainColor="#B8C2CE", tickColor="#B8C2CE", labelPadding=4, titlePadding=8, labelLimit=0)
+            .configure_axisTemporal(labelOverlap="greedy", tickCount=6, labelAngle=-35, labelAlign="right", labelBaseline="middle")
+            .configure_axisX(labelOverlap="greedy", labelSeparation=6)
             .configure_axisQuantitative(tickCount=6)
             .configure_legend(orient="top", title=None, labelFontSize=11, labelColor=TEXT, symbolType=legend_symbol, symbolStrokeWidth=3,
-                              columns=3, labelLimit=190, padding=2, rowPadding=4, columnPadding=14)
+                              columns=1, labelLimit=0, padding=2, rowPadding=2, columnPadding=10, direction="vertical")
             .configure_title(fontSize=13, color=NAVY, anchor="start", fontWeight=600)
             .configure_range(category=PALETTE)
             .configure_mark(color=PALETTE[0]))
@@ -583,6 +589,12 @@ def show_chart(chart, height: Optional[int] = None, legend_symbol: str = "square
 
 def axis_format(unit: str) -> str:
     return "$,.0f"
+
+
+def month_axis():
+    """Month labels that stay whole on a phone: 'Feb 2027', tilted, extras dropped instead of clipped."""
+    return alt.Axis(format="%b %Y", labelAngle=-35, labelAlign="right", labelBaseline="middle",
+                    labelOverlap="greedy", labelSeparation=4, labelPadding=2, title=None, labelFontSize=11, labelLimit=0)
 
 
 # ---------------------------------------------------------------- session and data access
@@ -693,7 +705,8 @@ def top_filters(extra_versions: Sequence[str] = (), page: str = "") -> Filters:
         rg = d[3].selectbox("Region", ["All", "AMER", "EMEA", "APAC"], key="fb_rg")
         en = d[4].selectbox("Entity", opts(ent, "ENTITY_ID"), key="fb_en")
         cc = d[5].selectbox("Cost center", opts(ccs, "COST_CENTER"), key="fb_cc")
-        win = d[6].selectbox("Window", ["Per grain", "YTD", "QTD", "TTM"], key="fb_win")
+        _win_labels = {"Per grain": "Same as Time above", "YTD": "Year to date", "QTD": "Quarter to date", "TTM": "Trailing 12 months"}
+        win = d[6].selectbox("Window", list(_win_labels), format_func=lambda k: _win_labels[k], key="fb_win")
         cp = d[7].selectbox("Comparison", list(COMPARE), key="fb_cp")
         st.session_state["sys_f"] = {"dept_group": dg, "rollup": ro, "vp": vp, "region": rg, "entity": en, "cc": cc, "dept": f.dept or "All", "version": f.version,
                                      "grain": grain if win == "Per grain" else win, "start": "%d-02-01" % (fy - 1), "end": "%d-01-01" % fy, "compare": cp}

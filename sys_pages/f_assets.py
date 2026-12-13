@@ -25,13 +25,14 @@ with t1:
         dep = s[(s["PERIOD"] >= s0) & (s["PERIOD"] <= s1)]["DEPRECIATION_USD"].sum()
         capex = fa[(fa["IN_SERVICE_DATE"] >= s0) & (fa["IN_SERVICE_DATE"] <= s1)]["COST_USD"].sum()
         live = fa[fa["ASSET_ID"].isin(last.index)]
-        T.kpi_tiles([{"label": "Assets in the register at range end", "value": T.fmt_count(len(live))}, {"label": "Gross cost", "value": T.fmt_num(live["COST_USD"].sum(), "$K")},
-                     {"label": "Net book value", "value": T.fmt_num(live["NBV_USD"].sum(), "$K")}, {"label": "Depreciation in range", "value": T.fmt_num(dep, "$K")},
-                     {"label": "Capex in range", "value": T.fmt_num(capex, "$K")}])
+        T.kpi_tiles([{"label": "Assets in the register at period end", "value": T.fmt_count(len(live))}, {"label": "Gross cost", "value": T.fmt_num(live["COST_USD"].sum(), "$K")},
+                     {"label": "Net book value", "value": T.fmt_num(live["NBV_USD"].sum(), "$K")}, {"label": "Depreciation (selected period)", "value": T.fmt_num(dep, "$K")},
+                     {"label": "Capex (selected period)", "value": T.fmt_num(capex, "$K")}])
+        T.note("Depreciation (selected period) is depreciation charged from the filter start through the filter end. Capex (selected period) is the cost of assets placed in service in that same window, the fiscal year chosen in Filters.")
         fa["COL"] = "Cost"
         U.explorer(fa, ["ASSET_CLASS", "DEPT_ID", "COST_CENTER"], "COL", "COST_USD", "fa", unit="$K")
         cx = fa[(fa["IN_SERVICE_DATE"] >= s0) & (fa["IN_SERVICE_DATE"] <= s1)].assign(Q=lambda d: d["IN_SERVICE_DATE"].dt.to_period("Q").astype(str)).groupby(["Q", "ASSET_CLASS"])["COST_USD"].sum().reset_index()
-        T.card_title("Capex by quarter placed in service ($K)")
+        T.card_title("Capital expenditure by quarter placed in service ($K)")
         cx["VALUE"] = cx["COST_USD"] / 1e3
         if not cx.empty: T.show_chart(alt.Chart(cx).mark_bar().encode(x=alt.X("Q:N", title=None), y=alt.Y("VALUE:Q", title="$K", axis=alt.Axis(format="$,.0f")), color=alt.Color("ASSET_CLASS:N", title=None)), 240)
         U.table(fa.drop(columns=["COL"]), hide_index=True, use_container_width=True, height=300, column_config=U.fmt_df(fa, ["COST_USD", "ACCUM_DEPR_USD", "NBV_USD"]))
@@ -42,16 +43,16 @@ with t2:
         rc["PERIOD"] = pd.to_datetime(rc["PERIOD"]); rc["FY"] = rc["PERIOD"].map(T.fiscal_year)
         a = rc.groupby("FY").agg(Register_depreciation=("REGISTER_DEPRECIATION_USD", "sum"), Posted_to_GL_6900=("GL_POSTED_USD", "sum"), Unposted=("UNPOSTED_USD", "sum"), Closing_NBV=("REGISTER_NBV_USD", "last")).reset_index()
         for c in a.columns[1:]: a[c] = (a[c] / 1e3).round(0)
-        a = a.rename(columns={"Register_depreciation": "Register depreciation ($K)", "Posted_to_GL_6900": "Posted to GL 6900 ($K)", "Unposted": "Difference: not posted ($K)", "Closing_NBV": "Closing NBV, register ($K)"})
+        a = a.rename(columns={"Register_depreciation": "Register depreciation ($K)", "Posted_to_GL_6900": "Posted to GL account 6900 ($K)", "Unposted": "Difference: not posted ($K)", "Closing_NBV": "Closing net book value, register ($K)"})
         T.card_title("Asset register vs general ledger, by fiscal year")
         U.table(a, hide_index=True, use_container_width=True, column_config={c: st.column_config.NumberColumn(c, format="localized") for c in a.columns[1:]})
         fyc = rc[rc["PERIOD"].dt.month == 1].set_index("FY")["REGISTER_NBV_USD"]
         adds = fa.assign(FY=pd.to_datetime(fa["IN_SERVICE_DATE"]).map(T.fiscal_year)).groupby("FY")["COST_USD"].sum() if not fa.empty else pd.Series(dtype=float)
         dep = rc.groupby("FY")["REGISTER_DEPRECIATION_USD"].sum()
-        rf = pd.DataFrame({"Opening NBV": fyc.shift(1), "Additions": adds.reindex(fyc.index).fillna(0), "Depreciation": -dep.reindex(fyc.index), "Closing NBV": fyc}).dropna().reset_index()
-        rf["Other (disposals, rounding)"] = rf["Closing NBV"] - rf["Opening NBV"] - rf["Additions"] - rf["Depreciation"]
+        rf = pd.DataFrame({"Opening net book value": fyc.shift(1), "Additions": adds.reindex(fyc.index).fillna(0), "Depreciation": -dep.reindex(fyc.index), "Closing net book value": fyc}).dropna().reset_index()
+        rf["Other (disposals, rounding)"] = rf["Closing net book value"] - rf["Opening net book value"] - rf["Additions"] - rf["Depreciation"]
         T.card_title("Net book value rollforward ($K)")
         for c in rf.columns[1:]: rf[c] = (rf[c] / 1e3).round(0)
         U.table(rf, hide_index=True, use_container_width=True, column_config={c: st.column_config.NumberColumn(c, format="localized") for c in rf.columns[1:]})
         T.note("Mapping: depreciation maps to GL account 6900 Depreciation and amortization (memo) and accumulated depreciation to 1510. The synthetic GL extract is an operating-cost ledger "
-               "that does not carry 6900, so nothing is posted and the whole register charge shows as a reconciling difference. The register is internally consistent (cost = accumulated depreciation + NBV on every row; verify checks).")
+               "that does not carry 6900, so nothing is posted and the whole register charge shows as a reconciling difference. The register is internally consistent (cost = accumulated depreciation + net book value on every row).")

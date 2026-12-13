@@ -7,9 +7,9 @@ import sys_ui as U
 
 f = U.filter_bar("Reporting", "Financial statements explorer")
 user = U.acting_user()
-stmt = st.segmented_control("Statement", ["Income statement", "Opex by department", "Cost of revenue"], default="Income statement", key="rs_stmt") or "Income statement"
+stmt = st.segmented_control("Statement", ["Income statement", "Operating expenses by department", "Cost of revenue"], default="Income statement", key="rs_stmt") or "Income statement"
 w, p = U.gl_where(f)
-extra = {"Income statement": "", "Opex by department": " AND a.account_type = 'OPEX'", "Cost of revenue": " AND a.account_type = 'COGS'"}[stmt]
+extra = {"Income statement": "", "Operating expenses by department": " AND a.account_type = 'OPEX'", "Cost of revenue": " AND a.account_type = 'COGS'"}[stmt]
 df = T.run_query("SELECT d.period, a.sort_order, a.statement_line, a.account_id || ' ' || a.account_name AS account, a.account_id, a.favorable_when, d.dept_id AS dept, "
                  "SUM(d.amount_usd) AS amount_usd FROM FPA_LAB.ACCT.GL_DETAIL d JOIN FPA_LAB.ADM.V_ACCOUNT_ATTR a ON a.account_id = d.account_id "
                  f"WHERE {w}{extra} GROUP BY 1, 2, 3, 4, 5, 6, 7", p)
@@ -40,7 +40,8 @@ if tgt and not df.empty:
         cmp_df = c
 cm = T.run_query("SELECT account_id, dept_id FROM FPA_LAB.ADM.COMMENTS WHERE status = 'OPEN'")
 ck = set(cm["ACCOUNT_ID"].dropna().astype(str)) | set(cm["DEPT_ID"].dropna().astype(str)) if not cm.empty else set()
-st.caption("Sign convention: amounts as booked (revenue and costs positive). Fav / (unfav) = effect on income, signed by each account's type (revenue above plan is favorable, expense above plan is unfavorable; ADM.ACCOUNT_TYPES). Comparison: %s. Budget and forecasts are planned at account x department and allocated to region, entity and cost center by the FY2027 actuals mix (FIN.V_PLAN_ALLOC_MIX), so those filters apply to them too; the allocated cells always add back to the plan total." % f["compare"])
+st.caption("Sign convention: amounts as booked (revenue and costs positive). Favorable / (unfavorable) is the effect on income: revenue above plan is favorable, expense above plan is unfavorable. Comparison: %s. Budget and forecasts are planned by account and department, then spread to region, entity, and cost center using the FY2027 actual mix, so those filters apply to them too." % f["compare"])
+st.caption("Comments: expand to Account or Department, select a row, then open Comments. A dot means an open comment is already stored. This public demo shows those stored comments and does not save new ones.")
 node, col = U.explorer(df.dropna(subset=["COL"]) if not df.empty else df, ["STATEMENT_LINE", "ACCOUNT", "DEPT"], "COL", "AMOUNT_USD", "rs", compare=cmp_df, depth_default=1, comment_keys=ck, fav_col="FAVORABLE_WHEN")
 if node:
     T.card_title("Transactions behind the selected cell")

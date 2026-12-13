@@ -21,7 +21,7 @@ PAGES = [  # (url path, exact page title, i.e. the page's own H1)
     ("statements", "Financial statements explorer"), ("gaap", "GAAP vs non-GAAP"), ("bridge", "GAAP to non-GAAP bridge"),
     ("cash", "Cash & balance sheet"), ("revenue", "Revenue drivers"), ("board_pack", "Board pack"),
     ("plan_compare", "Budget cases & forecasts"), ("line_items", "Line-item planning"), ("scenarios", "Scenario planning"),
-    ("headcount", "Workforce planning"), ("headcount_detail", "Headcount detail"), ("opex", "Operating expense sheet"),
+    ("headcount", "Workforce planning"), ("headcount_detail", "Headcount detail"), ("opex", "Operating expenses"),
     ("cloud", "Cloud spend"), ("assets", "Fixed assets"), ("assumptions", "Assumptions"), ("ml", "ML forecast & anomalies"),
     ("Close_and_controls", "Close & controls"), ("Reconciliations", "Reconciliations & journal review"),
     ("Payables_and_P2P", "Payables & procure-to-pay"), ("Collections_and_revenue", "Collections & revenue"),
