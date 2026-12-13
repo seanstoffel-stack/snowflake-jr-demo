@@ -323,13 +323,15 @@ def page_pnl():
     df = apply_basis(df, f.basis).assign(_c=lambda d: col_label(d, f.grain))
     cols = ordered_cols(df, f.grain)
     stmt = statement(df, cols, show_accts)
+    fycol = None
     if f.grain != "Year":
-        stmt["FY%d" % f.fiscal_year] = stmt[cols].sum(axis=1)
+        fycol = "FY%d" % f.fiscal_year
+        stmt[fycol] = stmt[cols].sum(axis=1)
         tot = stmt[stmt["_fmt"] != "pct"]
-        rev = stmt.loc[stmt["Line"] == "Total revenue", "FY%d" % f.fiscal_year].iloc[0]
+        rev = stmt.loc[stmt["Line"] == "Total revenue", fycol].iloc[0]
         for lbl, num in (("Gross margin %", "Gross profit"), ("Operating margin %", "Operating income (loss)")):
-            stmt.loc[stmt["Line"] == lbl, "FY%d" % f.fiscal_year] = stmt.loc[stmt["Line"] == num, "FY%d" % f.fiscal_year].iloc[0] / rev if rev else None
-        cols = cols + ["FY%d" % f.fiscal_year]
+            stmt.loc[stmt["Line"] == lbl, fycol] = stmt.loc[stmt["Line"] == num, fycol].iloc[0] / rev if rev else None
+        cols = [fycol] + cols
     phone_compact = T.is_phone() and f.grain != "Year" and len(cols) > 4
     if phone_compact and not st.toggle("Show the columns by %s" % f.grain.lower(), value=False, key="pnl_phone_cols",
                                        help="Off: a compact view with the full-year total, the budget and the variance. On: every %s." % f.grain.lower()):
@@ -364,9 +366,10 @@ def page_pnl():
                % (" with the FY2027 budget and the variance to it" if len(show) > 1 else "", f.version_label.lower(), f.grain.lower()))
     else:
         if len(cols) > 8 and not phone_compact:
-            T.note("The statement is wider than the screen: scroll sideways inside the table to see every month. The Line column stays pinned.")
-        T.render_grid(stmt, "Line", cols, unit=f.unit, level_col="_lvl", style_col="_style", fmt_col="_fmt", total_cols=cols[-1:], max_height=1400)
-    csv = stmt.drop(columns=["_lvl", "_style", "_fmt"]).to_csv(index=False).encode()
+            T.note("The statement is wider than the screen: scroll sideways inside the table to see every month. The line name stays pinned, and the full-year total is the first amount column.")
+        T.render_grid(stmt, "Line", cols, unit=f.unit, level_col="_lvl", style_col="_style", fmt_col="_fmt",
+                      total_cols=[fycol] if fycol else cols[-1:], max_height=1400)
+    csv = stmt[["Line"] + list(cols)].to_csv(index=False).encode()
     st.download_button("Export to CSV", csv, file_name="income_statement.csv", mime="text/csv")
 
 
@@ -600,8 +603,9 @@ def page_opex():
     out = pd.DataFrame(rows)
     show = list(cols)
     if f.grain != "Year":
-        out["Total FY%d" % fy] = out[cols].sum(axis=1)
-        show.append("Total FY%d" % fy)
+        fy_name = "Total FY%d" % fy
+        out[fy_name] = out[cols].sum(axis=1)
+        show = [fy_name] + show
         if ver == "ACTUAL" and fy == 2027:
             b = g[(g["VERSION"] == "BUDGET_FY2027") & (g["DEPT_ID"] != "CORP")]
             if f.dept:
