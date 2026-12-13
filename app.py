@@ -220,7 +220,7 @@ def page_dashboard():
         y = fcd[fcd["FISCAL_YEAR"] == max(fy, 2028)]
         fcf_val = y["FREE_CASH_FLOW"].sum()
         if fy <= 2027:
-            fcf_lbl = "Free cash flow (FY2028 forecast)"
+            fcf_lbl = "FCF (FY2028 forecast)"
     end_hc, avg_hc = None, None
     if not hc.empty and fy <= 2028:
         h = hc[hc["FISCAL_YEAR"] == fy].groupby("PERIOD")["ENDING_HEADCOUNT"].sum()
@@ -320,7 +320,7 @@ def page_pnl():
         m.loc[m["_fmt"] == "pct", "Adjustments"] = m["Non-GAAP"] - m["GAAP"]
         T.render_grid(m, "Line", ["GAAP", "Adjustments", "Non-GAAP"], unit=f.unit, level_col="_lvl", style_col="_style",
                       fmt_col="_fmt", total_cols=["Non-GAAP"])
-        T.note("FY%d. Adjustments follow the non-GAAP categories: stock-based compensation, amortization, acquisition costs, restructuring, and impairment." % f.fiscal_year)
+        T.note("FY%d. Adjustments follow Snowflake's non-GAAP categories (SBC-related, amortization, acquisition, restructuring, impairment)." % f.fiscal_year)
         return
     df = apply_basis(df, f.basis).assign(_c=lambda d: col_label(d, f.grain))
     cols = ordered_cols(df, f.grain)
@@ -448,7 +448,7 @@ def page_bridge():
     measure = c2.selectbox("Measure", ["Operating income", "Product gross profit", "Net income"], key="br_m")
     types = [t for t in ADJ_LABELS if t in set(fyd["ADJ_TYPE"].dropna())]
     chosen = c3.pills("Adjustments included", types, selection_mode="multi", default=types,
-                      format_func=lambda t: ADJ_LABELS[t].replace("Stock-based compensation-related charges", "Stock-based compensation"), key="br_t") or []
+                      format_func=lambda t: ADJ_LABELS[t].replace("Stock-based compensation-related charges", "SBC-related"), key="br_t") or []
     sel = fyd if per == "Full year" else fyd[fyd["FQ"] == int(per[1])]
     g = totals(sel)
     key = {"Operating income": "oi", "Product gross profit": "pgp", "Net income": "ni"}[measure]
@@ -457,7 +457,7 @@ def page_bridge():
     steps = [("GAAP " + measure.lower(), g[key], "start")]
     for t in types:
         if t in chosen:
-            steps.append((ADJ_LABELS[t].replace("Stock-based compensation-related charges", "Stock-based compensation"), adj.get(t, 0.0), "delta"))
+            steps.append((ADJ_LABELS[t].replace("Stock-based compensation-related charges", "SBC-related charges"), adj.get(t, 0.0), "delta"))
     end = g[key] + adj.sum()
     steps.append(("Non-GAAP " + measure.lower(), end, "end"))
     rev = g["rev"] if key != "pgp" else g["prod"]
@@ -481,8 +481,8 @@ def page_cash():
         if not k.empty:
             r = k.iloc[0]
             T.kpi_tiles([{"label": "Deferred revenue · Jan 31 2027", "value": T.fmt_num(r["DEFERRED_REVENUE_USD"], "$K")},
-                         {"label": "Remaining performance obligations · Jan 31 2027", "value": T.fmt_num(r["RPO_USD"], "$K")},
-                         {"label": "Current remaining performance obligations · Jan 31 2027", "value": T.fmt_num(r["CRPO_USD"], "$K")},
+                         {"label": "RPO · Jan 31 2027", "value": T.fmt_num(r["RPO_USD"], "$K")},
+                         {"label": "Current RPO · Jan 31 2027", "value": T.fmt_num(r["CRPO_USD"], "$K")},
                          {"label": "Opening cash", "value": "$30.0M"}])
     if not need(fc):
         return
@@ -494,8 +494,7 @@ def page_cash():
     cols = ordered_cols(d, f.grain)
     flow = {"Billings": "BILLINGS", "Collections": "COLLECTIONS", "Capital expenditures": "CAPEX", "Free cash flow": "FREE_CASH_FLOW",
             "Employer payroll tax on equity": "PAYROLL_TAX_EQUITY", "Adjusted free cash flow": "ADJUSTED_FCF"}
-    bal = {"Ending cash": "ENDING_CASH", "Deferred revenue": "DEFERRED_REV",
-            "Remaining performance obligations": "RPO", "Current remaining performance obligations": "CRPO"}
+    bal = {"Ending cash": "ENDING_CASH", "Deferred revenue": "DEFERRED_REV", "Remaining performance obligations": "RPO", "Current RPO": "CRPO"}
     rows = [dict(Line="Cash flow", _lvl=0, _style="hdr", _fmt="money")]
     for lbl, c in flow.items():
         s = d.groupby("_c")[c].sum()
@@ -576,13 +575,13 @@ def page_revenue():
 
 def page_opex():
     f = T.get_filters()
-    T.page_header("Operating expenses", "Sheets", ctx(f))
+    T.page_header("Operating expense sheet", "Sheets", ctx(f))
     g = Q.gl()
     if not need(g):
         return
     ver = f.version if f.version in T.GL_VERSIONS else "ACTUAL"
     if ver != f.version:
-        T.note("Operating expenses are planned by account for Actual and Budget; showing Actual.")
+        T.note("Opex is planned by account for Actual and Budget; showing Actual.")
     fy = min(f.fiscal_year, 2027)
     d = g[(g["VERSION"] == ver) & (g["DEPT_ID"] != "CORP")].copy()
     d = T.add_period_columns(d)
@@ -684,11 +683,11 @@ def page_headcount():
     tie_pct = (tie["GL_PEOPLE_COST_USD"].sum() / tie["ROSTER_PEOPLE_COST_USD"].sum() - 1) if not tie.empty else None
     T.kpi_tiles([
         {"label": "Current headcount · Jan 2027", "value": T.fmt_count(cur)},
-        {"label": "Open requisitions (FY2028)", "value": T.fmt_count(len(rq))},
-        {"label": "FY2028 ending headcount · plan to what-if", "value": "%s → %s" % (T.fmt_count(cur + (base_p["reqs"].iloc[-1] if not base_p.empty else 0)),
+        {"label": "Open reqs (FY2028)", "value": T.fmt_count(len(rq))},
+        {"label": "FY2028 ending HC · plan → what-if", "value": "%s → %s" % (T.fmt_count(cur + (base_p["reqs"].iloc[-1] if not base_p.empty else 0)),
                                                                               T.fmt_count(cur + (what_p["reqs"].iloc[-1] if not what_p.empty else 0)))},
         {"label": "FY2028 people-cost saving", "value": T.fmt_num(save, f.unit), "good": save > 0 if save else None},
-        {"label": "FY2028 non-GAAP operating margin", "value": "%s → %s" % (T.fmt_pct(m_base), T.fmt_pct(m_new)) if m_base is not None else "–"},
+        {"label": "FY2028 non-GAAP op margin", "value": "%s → %s" % (T.fmt_pct(m_base), T.fmt_pct(m_new)) if m_base is not None else "–"},
         {"label": "Calculated personnel cost vs. GL actuals, FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–",
          "delta": "GL actuals minus calculated cost · accounts 6000, 5100, 5200"},
     ])
@@ -723,14 +722,14 @@ def page_headcount():
                 ch = alt.Chart(ch_d).mark_line(point=True).encode(
                     x=alt.X("PERIOD:T", title=None, axis=T.month_axis()),
                     y=alt.Y("Headcount:Q", title="Headcount", scale=alt.Scale(zero=False)),
-                    color=alt.Color("Plan:N", title="Series", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
+                    color=alt.Color("Plan:N", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
                 T.show_chart(ch, 240, "stroke")
             with c2:
                 T.card_title("New-hire people cost by month")
                 ch_d["Value"] = ch_d["cost"] / T.UNITS[f.unit]
                 ch = alt.Chart(ch_d).mark_bar(opacity=0.85).encode(
                     x=alt.X("yearmonth(PERIOD):T", title=None, axis=T.month_axis()), xOffset="Plan:N",
-                    y=alt.Y("Value:Q", title=f.unit), color=alt.Color("Plan:N", title="Series", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
+                    y=alt.Y("Value:Q", title=f.unit), color=alt.Color("Plan:N", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
                 T.show_chart(ch, 240)
     with t2:
         if need(ros, "Roster is not available."):
@@ -753,13 +752,13 @@ def page_headcount():
                 cfg = {"EMPLOYEE_ID": "ID", "EMPLOYEE_NAME": "Name", "JOB_TITLE": "Role", "JOB_LEVEL": "Level", "LOCATION": "Location",
                        "START_DATE": st.column_config.DateColumn("Start date", format="MMM D, YYYY"), "STATUS": "Status",
                        "BASE_SALARY_USD": T.money_column("Base salary"), "Annual loaded cost": T.money_column("Annual loaded cost"),
-                       "SBC_GRANT_USD": T.money_column("Stock-based grant (4-year)")}
+                       "SBC_GRANT_USD": T.money_column("SBC grant (4-yr)")}
                 if T.is_phone():
                     ph = r[["EMPLOYEE_NAME", "BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"]].copy()
                     for c_ in ("BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"):
                         ph[c_] = ph[c_].astype(float) / 1000.0
                     T.scroll_table(ph.rename(columns={"EMPLOYEE_NAME": "Name", "BASE_SALARY_USD": "Base salary ($K)",
-                                                      "Annual loaded cost": "Loaded annual ($K)", "SBC_GRANT_USD": "Stock-based grant ($K)"}), height=460)
+                                                      "Annual loaded cost": "Loaded annual ($K)", "SBC_GRANT_USD": "SBC grant ($K)"}), height=460)
                     with st.expander("All roster columns"):
                         st.dataframe(T.to_k(r[cols_], ["BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"]), hide_index=True, width="stretch", height=420, column_config=cfg)
                 else:
@@ -776,7 +775,7 @@ def page_headcount():
                          column_config={"REQ_ID": "Req", "JOB_TITLE": "Role", "JOB_LEVEL": "Level", "LOCATION": "Location", "STATUS": "Status",
                                         "PLANNED_START_MONTH": st.column_config.DateColumn("Planned start", format="MMM YYYY"),
                                         "BASE_SALARY_USD": T.money_column("Base salary"), "Annual loaded cost": T.money_column("Annual loaded cost"),
-                                        "SBC_GRANT_USD": T.money_column("Stock-based grant (4-year)")})
+                                        "SBC_GRANT_USD": T.money_column("SBC grant (4-yr)")})
     with t4:
         hv, at = Q.hires_vs_plan(), Q.attrition()
         c1, c2 = st.columns(2)
@@ -808,7 +807,7 @@ def page_headcount():
             T.card_title("Calculated personnel cost vs. GL actuals")
             out = r.rename(columns={"ROSTER_PEOPLE_COST_USD": "Calculated personnel cost", "GL_PEOPLE_COST_USD": "GL actuals", "DIFFERENCE_USD": "Difference"})
             T.render_grid(out.assign(_fmt="money"), "Line", ["Calculated personnel cost", "GL actuals", "Difference"], unit=f.unit, fmt_col="_fmt")
-            T.note("Calculated personnel cost is the monthly cash cost of everyone employed at month end, summed for the year. GL actuals are accounts 6000 (sales, marketing, research and development, and general and administrative), 5100 (support) and 5200 (professional services). "
+            T.note("Calculated personnel cost is the monthly cash cost of everyone employed at month end, summed for the year. GL actuals are accounts 6000 (sales, marketing, R&D, G&A), 5100 (support) and 5200 (professional services). "
                    "Difference = GL actuals minus calculated cost, a synthetic accrual true-up, within about ±0.6% of the calculated cost by department for the year.")
 
 
@@ -846,7 +845,7 @@ def page_scenarios():
     T.kpi_tiles([
         {"label": "FY2028 product revenue", "value": T.fmt_num(B.loc[y, "prod"], "$K"), "delta": "%s vs base" % T.fmt_num(T.foot_var(B.loc[y, "prod"], A.loc[y, "prod"]), "$K"),
          "good": B.loc[y, "prod"] >= A.loc[y, "prod"]},
-        {"label": "FY2028 net revenue retention", "value": T.fmt_pct(B.loc[y, "nrr"], 0), "delta": "base %s" % T.fmt_pct(A.loc[y, "nrr"], 0)},
+        {"label": "FY2028 NRR", "value": T.fmt_pct(B.loc[y, "nrr"], 0), "delta": "base %s" % T.fmt_pct(A.loc[y, "nrr"], 0)},
         {"label": "FY2028 non-GAAP op margin", "value": T.fmt_pct(B.loc[y, "ngm"]), "delta": "base %s" % T.fmt_pct(A.loc[y, "ngm"]), "good": B.loc[y, "ngm"] >= A.loc[y, "ngm"]},
         {"label": "FY2028 GAAP op margin", "value": T.fmt_pct(B.loc[y, "gam"]), "delta": "base %s" % T.fmt_pct(A.loc[y, "gam"])},
         {"label": "FY2030 ending cash", "value": T.fmt_num(B.loc[2030, "cash"], "$K"), "delta": "base %s" % T.fmt_num(A.loc[2030, "cash"], "$K")},
@@ -960,7 +959,7 @@ def page_plan_compare():
         T.render_grid(pd.DataFrame(tbl), "Line", list(cols) + ["Actual vs Base"], unit=f.unit, level_col="_lvl", style_col="_style",
                       fmt_col="_fmt", total_cols=["Actual vs Base"])
         T.note("Low and High flex the Base budget by account: product revenue and commissions -/+9%, professional services -/+5%, "
-               "hosting -/+7%, salaries -/+3%, support staff -/+2%, marketing programs -/+10%, other operating expenses -/+3%, stock-based compensation -/+3%; "
+               "hosting -/+7%, salaries -/+3%, support staff -/+2%, marketing programs -/+10%, other opex -/+3%, SBC -/+3%; "
                "rent, amortization, acquisition costs, interest and taxes unchanged. Actual " + blabel + " operating income lands "
                + _position(a, lo, b, hi) + ".")
         return
@@ -997,14 +996,14 @@ def page_plan_compare():
         for t in ADJ_LABELS:
             eff = -T.foot_var(a3.get(t, 0.0), a2.get(t, 0.0))
             if abs(eff) >= 0.5:
-                steps.append((ADJ_LABELS[t].replace("Stock-based compensation-related charges", "Stock-based compensation"), eff, "delta"))
+                steps.append((ADJ_LABELS[t].replace("Stock-based compensation-related charges", "SBC-related charges"), eff, "delta"))
     steps.append(("Forecast at Q3 close", q3, "end"))
     T.card_title("FY2027 %s operating income: forecast-to-forecast change by driver" % blabel)
     T.show_chart(waterfall(steps, f.unit), 340)
     T.render_grid(pd.DataFrame([dict(Line=s[0], _lvl=0 if s[2] != "delta" else 1, _style="tot" if s[2] != "delta" else "", _fmt="money",
                                      Amount=s[1]) for s in steps]), "Line", ["Amount"], unit=f.unit, level_col="_lvl", style_col="_style", fmt_col="_fmt")
     T.note("Forecast at Q2 close = actuals Feb–Jul 2026 + Base budget for Aug–Jan, with product revenue and commissions at 99% of budget "
-           "and stock-based compensation and amortization on budget. Forecast at Q3 close = actuals Feb–Oct 2026 + Base budget for Nov–Jan x each account's "
+           "and SBC and amortization on budget. Forecast at Q3 close = actuals Feb–Oct 2026 + Base budget for Nov–Jan x each account's "
            "year-to-date actual/budget ratio, plus 1% holiday consumption uplift. Positive bars raise operating income.")
 
 
@@ -1034,10 +1033,10 @@ def page_board_pack():
         {"label": "Total revenue", "value": T.fmt_num(g1["rev"], u), "delta": "%s YoY" % T.fmt_pct(g1["rev"] / g0["rev"] - 1) if g0["rev"] else "", "good": g1["rev"] >= g0["rev"]},
         {"label": "Product revenue", "value": T.fmt_num(g1["prod"], u), "delta": "%s YoY" % T.fmt_pct(g1["prod"] / g0["prod"] - 1) if g0["prod"] else "", "good": g1["prod"] >= g0["prod"]},
         {"label": "Net revenue retention", "value": T.fmt_pct(k["NRR"], 0) if k is not None and pd.notna(k["NRR"]) else "–"},
-        {"label": "Customers over $1M, trailing 12 months", "value": T.fmt_count(k["CUSTOMERS_1M"]) if k is not None and pd.notna(k["CUSTOMERS_1M"]) else "–"},
+        {"label": "Customers > $1M TTM", "value": T.fmt_count(k["CUSTOMERS_1M"]) if k is not None and pd.notna(k["CUSTOMERS_1M"]) else "–"},
         {"label": "Forbes G2000 customers", "value": T.fmt_count(k["G2000_CUSTOMERS"]) if k is not None and pd.notna(k["G2000_CUSTOMERS"]) else "–"},
-        {"label": "Remaining performance obligations", "value": T.fmt_num(k["RPO_USD"], u) if k is not None and pd.notna(k["RPO_USD"]) else "–"},
-        {"label": "Current remaining performance obligations", "value": T.fmt_num(k["CRPO_USD"], u) if k is not None and pd.notna(k["CRPO_USD"]) else "–"},
+        {"label": "RPO", "value": T.fmt_num(k["RPO_USD"], u) if k is not None and pd.notna(k["RPO_USD"]) else "–"},
+        {"label": "Current RPO", "value": T.fmt_num(k["CRPO_USD"], u) if k is not None and pd.notna(k["CRPO_USD"]) else "–"},
         {"label": "Product GM, GAAP", "value": pct(g1["pgp"], g1["prod"])},
         {"label": "Product GM, non-GAAP", "value": pct(n1["pgp"], n1["prod"])},
     ])
@@ -1124,7 +1123,7 @@ nav = {
                 st.Page(page_scenarios, title="Scenarios", icon=":material/tune:", url_path="scenarios"),
                 st.Page(page_headcount, title="Headcount", icon=":material/groups:", url_path="headcount"),
                 _sp("f_headcount.py", "Headcount detail", ":material/badge:", "headcount_detail"),
-                st.Page(page_opex, title="Operating expenses", icon=":material/receipt_long:", url_path="opex"),
+                st.Page(page_opex, title="Opex", icon=":material/receipt_long:", url_path="opex"),
                 _sp("f_cloud.py", "Cloud spend", ":material/cloud:", "cloud"),
                 _sp("f_assets.py", "Fixed assets", ":material/inventory_2:", "assets"),
                 _sp("f_assumptions.py", "Assumptions", ":material/rule:", "assumptions"),

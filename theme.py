@@ -705,8 +705,7 @@ def top_filters(extra_versions: Sequence[str] = (), page: str = "") -> Filters:
         rg = d[3].selectbox("Region", ["All", "AMER", "EMEA", "APAC"], key="fb_rg")
         en = d[4].selectbox("Entity", opts(ent, "ENTITY_ID"), key="fb_en")
         cc = d[5].selectbox("Cost center", opts(ccs, "COST_CENTER"), key="fb_cc")
-        _win_labels = {"Per grain": "Same as Time above", "YTD": "Year to date", "QTD": "Quarter to date", "TTM": "Trailing 12 months"}
-        win = d[6].selectbox("Window", list(_win_labels), format_func=lambda k: _win_labels[k], key="fb_win")
+        win = d[6].selectbox("Window", ["Per grain", "YTD", "QTD", "TTM"], key="fb_win")
         cp = d[7].selectbox("Comparison", list(COMPARE), key="fb_cp")
         st.session_state["sys_f"] = {"dept_group": dg, "rollup": ro, "vp": vp, "region": rg, "entity": en, "cc": cc, "dept": f.dept or "All", "version": f.version,
                                      "grain": grain if win == "Per grain" else win, "start": "%d-02-01" % (fy - 1), "end": "%d-01-01" % fy, "compare": cp}

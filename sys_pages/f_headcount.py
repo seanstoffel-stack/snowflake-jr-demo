@@ -42,11 +42,11 @@ reqs["LOADED_ANNUAL_USD"] = reqs["BASE_SALARY_USD"] * (1 + reqs["BONUS_TARGET_PC
 T.kpi_tiles([{"label": "Headcount (end of selected period)", "value": T.fmt_count(end_hc)}, {"label": "Hires (selected period)", "value": T.fmt_count(hires)},
              {"label": "Leavers (selected period)", "value": T.fmt_count(len(lv_fy)), "delta": "%d voluntary" % vol},
              {"label": "Attrition (annualized)", "value": T.fmt_pct(len(lv_fy) / avg_hc), "delta": "leavers / average headcount"},
-             {"label": "Open requisitions", "value": T.fmt_count(len(reqs)), "delta": "%s annual loaded cost" % T.fmt_num(reqs["LOADED_ANNUAL_USD"].sum() if not reqs.empty else 0, "$K")},
+             {"label": "Open reqs", "value": T.fmt_count(len(reqs)), "delta": "%s annual loaded cost" % T.fmt_num(reqs["LOADED_ANNUAL_USD"].sum() if not reqs.empty else 0, "$K")},
              {"label": "Avg fully loaded cost (annualized)", "value": T.fmt_num(avg_loaded, "$K") if avg_loaded else "–"},
              {"label": "Avg span of control", "value": "%.1f" % (span.mean() if len(span) else 0)}])
 e["LOCATION"] = e["REGION"]; e["ONE"] = 1
-t = st.tabs(["Headcount", "Hires vs plan", "Open requisitions", "Leavers and attrition", "Roster"])
+t = st.tabs(["Headcount", "Hires vs plan", "Open reqs", "Leavers & attrition", "Roster"])
 with t[0]:
     c1, c2 = st.columns(2)
     with c1:
@@ -59,7 +59,7 @@ with t[0]:
             g = pc.assign(VALUE=pc["PEOPLE_COST_USD"] * 12 / 1e3, Department=pc["DEPT_ID"].map(T.DEPT_NAMES))
             T.show_chart(alt.Chart(g).mark_bar(color=T.BLUE).encode(
                 y=alt.Y("Department:N", title=None, sort="-x", axis=alt.Axis(labelLimit=0, labelOverlap=False)),
-                x=alt.X("VALUE:Q", title="Annual cost ($K)", axis=alt.Axis(format="$,.0f")),
+                x=alt.X("VALUE:Q", title="$K", axis=alt.Axis(format="$,.0f")),
                 tooltip=["Department", alt.Tooltip("VALUE:Q", format=",.0f", title="$K")]), 300)
 with t[1]:
     ah = e[(e["HIRE_DATE"] >= fy0) & (e["HIRE_DATE"] <= fy1)].assign(PERIOD=lambda d: d["HIRE_DATE"].dt.to_period("M").dt.to_timestamp()).groupby(["PERIOD", "DEPT_ID"]).size().rename("ACTUAL").reset_index()
@@ -79,7 +79,7 @@ with t[2]:
         d = reqs.groupby("DEPT_ID").agg(Open_reqs=("REQ_ID", "count"), Annual_loaded_cost=("LOADED_ANNUAL_USD", "sum")).reset_index()
         c1, c2 = st.columns([2, 3])
         with c1: U.table(d, hide_index=True, use_container_width=True, column_config=U.fmt_df(d, ["Annual_loaded_cost"]))
-        with c2: T.show_chart(alt.Chart(reqs.groupby("STATUS").size().rename("N").reset_index()).mark_bar().encode(y=alt.Y("STATUS:N", title=None, axis=alt.Axis(labelLimit=0)), x=alt.X("N:Q", title="Requisitions")), 200)
+        with c2: T.show_chart(alt.Chart(reqs.groupby("STATUS").size().rename("N").reset_index()).mark_bar().encode(y=alt.Y("STATUS:N", title=None, axis=alt.Axis(labelLimit=0)), x=alt.X("N:Q", title="Reqs")), 200)
         U.table(reqs, hide_index=True, use_container_width=True, height=300, column_config=U.fmt_df(reqs, ["BASE_SALARY_USD", "LOADED_ANNUAL_USD"]))
         T.note("Open reqs come from PLAN.HC_OPEN_REQS (planned starts in FY2028); their cost is in the working forecast, not in FY2027 actuals.")
 with t[3]:
@@ -93,7 +93,7 @@ with t[3]:
         r = lv_fy.groupby("REASON").size().rename("N").reset_index()
         T.show_chart(alt.Chart(r).mark_bar().encode(y=alt.Y("REASON:N", sort="-x", title=None, axis=alt.Axis(labelLimit=0, labelOverlap=False)), x=alt.X("N:Q", title="Leavers")), 220)
         U.table(lv_fy, hide_index=True, use_container_width=True, height=260)
-        T.note("Leavers are former employees outside the active roster. Their pay is already inside the general-ledger payroll totals, so the calculated-cost comparison is unchanged.")
+        T.note("Leavers are former employees outside the active roster. Their pay is already inside the GL payroll totals, so the roster-to-GL tie-out is unchanged.")
 with t[4]:
     ros = e.drop(columns=["ONE", "LOCATION"]).copy()
     if ros["BASE_SALARY_USD"].isna().all():
@@ -108,14 +108,15 @@ with t[4]:
             for c_ in ("BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"):
                 comp[c_] = comp[c_].astype(float) / 1000.0
             T.scroll_table(comp.rename(columns={"EMPLOYEE_NAME": "Name", "BASE_SALARY_USD": "Base salary ($K)", "Annual loaded cost": "Loaded annual ($K)",
-                                                "SBC_GRANT_USD": "Stock-based grant ($K)"}), height=460)
+                                                "SBC_GRANT_USD": "SBC grant ($K)"}), height=460)
             with st.expander("All roster columns"):
                 U.table(ros, hide_index=True, use_container_width=True, height=420, column_config=U.fmt_df(ros, ["ANNUAL_QUOTA_USD", "BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"]))
         else:
             front = ["EMPLOYEE_ID", "EMPLOYEE_NAME", "DEPT_ID", "JOB_TITLE", "BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"]
             ros = ros[front + [c_ for c_ in ros.columns if c_ not in front]]
             U.table(ros, hide_index=True, use_container_width=True, height=420, column_config=U.fmt_df(ros, ["ANNUAL_QUOTA_USD", "BASE_SALARY_USD", "Annual loaded cost", "SBC_GRANT_USD"]))
-        T.note("Compensation is in $K: base salary, annual loaded cost = base salary × (1 + bonus target) × (1 + benefits load), and the stock-based grant. Annual loaded cost is the formula behind cash people cost. Synthetic compensation.")
+        T.note("Read through CORE.V_HC_ROSTER. Compensation uses the same columns as the Open reqs table, in $K: base salary, annual loaded cost = base salary x (1 + bonus target %) x (1 + benefits load %), "
+               "and SBC grant. Annual loaded cost is the formula behind people cost (salary, bonus, benefits). Synthetic compensation.")
     # Tie-out: roster plus requisitions against the people-cost model and the GL, for the same period.
     rc = T.run_query("SELECT employee_id, dept_id, start_date, base_salary_usd, bonus_target_pct, benefits_load_pct FROM FPA_LAB.CORE.V_HC_ROSTER")
     qc = T.run_query("SELECT req_id, dept_id, planned_start_month, base_salary_usd, bonus_target_pct, benefits_load_pct FROM FPA_LAB.PLAN.HC_OPEN_REQS")
@@ -155,4 +156,5 @@ with t[4]:
             T.wrapped_table(show_)
         else:
             T.scroll_table(show_, height=220)
-        T.note("Calculated cost = annual loaded pay ÷ 12 for each month, times 1.035^(calendar year − 2026), for people employed at month end. Open requisitions count from February 2027 (the FY2028 forecast) only. GL actuals are accounts 6000, 5100 and 5200; they exist for actuals only, and differ from the calculated cost by monthly accrual true-ups.")
+        T.note("Calculated from roster and open-req cost = annual loaded cost / 12 per month, times the salary-year factor 1.035^(calendar year − 2026), summed over the people employed at each month end. "
+               "Open reqs count from Feb 2027 (FY2028 forecast) only. GL actuals = accounts 6000, 5100 and 5200; they exist for actuals only, and differ from the calculated cost by monthly accrual true-ups.")
