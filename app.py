@@ -709,9 +709,10 @@ def page_opex():
             show += ["Budget FY2027", "Var (fav/(unfav))"]
     T.render_grid(out.drop(columns="_key").assign(_fmt="money"), "Line", show, unit=f.unit, level_col="_lvl", style_col="_style", fmt_col="_fmt",
                   total_cols=[c for c in show if c.startswith("Total") or c.startswith("Budget")], max_height=1600)
-    T.note("Showing %s. Salaries, bonus and benefits split GL account 6000 by each department's roster pay mix (base salary, bonus target, benefits load); "
-           "the three lines add back to the account. Pick a department in the Department filter at the top, or switch Rows to Department to compare departments." % (
-        T.DEPT_NAMES.get(f.dept, f.dept) if f.dept else "all departments"))
+    split_note = ("Salaries, bonus and benefits split GL account 6000 by each department's roster pay mix (base salary, bonus target, benefits load); "
+                  "the three lines add back to the account. ") if (d["ACCOUNT_NAME"] == "Salaries").any() else ""
+    T.note("Showing %s. %sPick a department in the Department filter at the top, or switch Rows to Department to compare departments." % (
+        T.DEPT_NAMES.get(f.dept, f.dept) if f.dept else "all departments", split_note))
 
 
 # Expense categories for the Opex account tree (by GL account number)
