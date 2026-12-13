@@ -628,7 +628,7 @@ class Filters:
 
 
 PERSIST_KEYS = ("g_version", "g_fy", "g_grain", "g_dept", "g_basis", "fb_dg", "fb_ro", "fb_vp", "fb_rg", "fb_en", "fb_cc", "fb_win", "fb_cp")
-DIM_PAGES = ("statements", "line_items", "headcount_detail", "cloud", "assets", "journals", "subledgers")   # pages that also use the dimension filters
+DIM_PAGES = ("statements", "line_items", "headcount_detail", "cloud", "assets", "assumptions", "journals", "subledgers")   # pages that also use the dimension filters
 BARE_PAGES = ("about", "agent", "master_data", "versions", "security", "mentions")                                                  # no filter bar
 COMPARE = {"vs budget": "BUDGET_FY2027", "vs prior forecast": "FCST_Q3_FY2027", "vs prior year": "PRIOR_YEAR", "none": None}
 
