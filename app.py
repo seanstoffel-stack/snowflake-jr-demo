@@ -686,7 +686,7 @@ def page_headcount():
                                                                               T.fmt_count(cur + (what_p["reqs"].iloc[-1] if not what_p.empty else 0)))},
         {"label": "FY2028 people-cost saving", "value": T.fmt_num(save, f.unit), "good": save > 0 if save else None},
         {"label": "FY2028 non-GAAP op margin", "value": "%s → %s" % (T.fmt_pct(m_base), T.fmt_pct(m_new)) if m_base is not None else "–"},
-        {"label": "Roster vs GL people cost FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–", "delta": "GL accounts 6000/5100/5200"},
+        {"label": "GL vs roster people cost FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–", "delta": "GL minus roster · accounts 6000, 5100, 5200"},
     ])
     t1, t2, t3, t4, t5 = st.tabs(["Workforce plan", "Roster", "Open requisitions", "Hires vs plan & attrition", "GL tie-out"])
     with t1:
@@ -708,6 +708,8 @@ def page_headcount():
         rows.append(dict(Line="Total people cost", _lvl=0, _style="tot", _fmt="money", **cst.sum().to_dict()))
         T.card_title("FY%d %s" % (sel_fy, "working forecast (roster + open reqs)" if sel_fy == 2028 else "actual"))
         T.render_grid(pd.DataFrame(rows), "Line", cols, unit=f.unit, level_col="_lvl", style_col="_style", fmt_col="_fmt")
+        T.note("Each column is that period's cash people cost in $K: base salary times (1 + bonus target) times (1 + benefits load), divided by 12, with a 3.5% merit step each January. "
+               "Stock-based pay is not included (it posts to account 6050). The FY2028 view adds open requisitions to the roster.")
         if not base_p.empty:
             ch_d = pd.concat([base_p.assign(Plan="Working forecast"), what_p.assign(Plan="What-if")])
             ch_d["Headcount"] = cur + ch_d["reqs"]
@@ -797,9 +799,10 @@ def page_headcount():
             r["Line"] = "FY" + r["FISCAL_YEAR"].astype(str)
             r["Difference %"] = r["DIFFERENCE_USD"] / r["ROSTER_PEOPLE_COST_USD"]
             out = r.rename(columns={"ROSTER_PEOPLE_COST_USD": "Roster people cost", "GL_PEOPLE_COST_USD": "GL people cost", "DIFFERENCE_USD": "Difference"})
+            T.card_title("Roster vs general ledger people cost")
             T.render_grid(out.assign(_fmt="money"), "Line", ["Roster people cost", "GL people cost", "Difference"], unit=f.unit, fmt_col="_fmt")
-            T.note("GL people cost = accounts 6000 (S&M, R&D, G&A), 5100 (Support) and 5200 (Professional services). "
-                   "Differences are monthly accrual true-ups in the synthetic GL (within ±0.6% by department).")
+            T.note("Roster people cost is the monthly cash cost of everyone employed at month end, summed for the year. GL people cost is accounts 6000 (sales, marketing, R&D, G&A), 5100 (support) and 5200 (professional services). "
+                   "Difference = GL minus roster, a synthetic accrual true-up, within about ±0.6% of roster by department for the year.")
 
 
 def page_scenarios():
@@ -1116,7 +1119,8 @@ nav = {
                 _sp("f_headcount.py", "Headcount detail", ":material/badge:", "headcount_detail"),
                 st.Page(page_opex, title="Opex", icon=":material/receipt_long:", url_path="opex"),
                 _sp("f_cloud.py", "Cloud spend", ":material/cloud:", "cloud"),
-                _sp("f_assets.py", "Fixed assets & assumptions", ":material/inventory_2:", "assets"),
+                _sp("f_assets.py", "Fixed assets", ":material/inventory_2:", "assets"),
+                _sp("f_assumptions.py", "Assumptions", ":material/rule:", "assumptions"),
                 st.Page(page_ml, title="ML forecast & anomalies", icon=":material/insights:", url_path="ml")],
     "Accounting": [_sp("a_journals.py", "Journal entries", ":material/menu_book:", "journals"),
                    _sp("a_subledgers.py", "Rev rec, leases, tax, treasury", ":material/account_balance_wallet:", "subledgers")],

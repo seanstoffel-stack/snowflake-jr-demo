@@ -154,5 +154,5 @@ with t[4]:
             T.wrapped_table(show_)
         else:
             T.scroll_table(show_, height=220)
-        T.note("Roster and requisition cost = annual loaded cost / 12 per month, times the model's salary-year factor 1.035^(2026 - calendar year), summed over the people employed at each month end. "
+        T.note("Roster and requisition cost = annual loaded cost / 12 per month, times the salary-year factor 1.035^(calendar year − 2026), summed over the people employed at each month end. "
                "Requisitions count from Feb 2027 (FY2028 forecast) only. GL people cost = accounts 6000, 5100 and 5200; it exists for actuals only, and differs from the roster by monthly accrual true-ups.")
