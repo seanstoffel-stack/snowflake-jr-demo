@@ -686,7 +686,8 @@ def page_headcount():
         {"label": "Open reqs (FY2028)", "value": T.fmt_count(len(rq))},
         {"label": "FY2028 ending HC · plan → what-if", "value": "%s → %s" % (T.fmt_count(cur + (base_p["reqs"].iloc[-1] if not base_p.empty else 0)),
                                                                               T.fmt_count(cur + (what_p["reqs"].iloc[-1] if not what_p.empty else 0)))},
-        {"label": "FY2028 people-cost saving", "value": T.fmt_num(save, f.unit), "good": save > 0 if save else None},
+        {"label": "FY2028 people-cost saving", "value": T.fmt_num(save, f.unit) if save else "$0K", "good": save > 0 if save else None,
+         "delta": None if save else "No change yet: delay reqs or set a freeze above"},
         {"label": "FY2028 non-GAAP op margin", "value": "%s → %s" % (T.fmt_pct(m_base), T.fmt_pct(m_new)) if m_base is not None else "–"},
         {"label": "Calculated personnel cost vs. GL actuals, FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–",
          "delta": "GL actuals minus calculated cost · accounts 6000, 5100, 5200"},
@@ -1139,7 +1140,10 @@ nav = {
 _here = os.path.dirname(os.path.abspath(__file__))
 ops = sorted(glob.glob(os.path.join(_here, "ops_pages", "*.py")))
 if ops:
-    nav["Accounting"] = [st.Page(os.path.relpath(p, _here)) for p in ops if not os.path.basename(p).startswith("_")] + nav["Accounting"]
+    _ops_icons = {"1_Close_and_controls.py": ":material/task_alt:", "2_Reconciliations.py": ":material/balance:",
+                  "3_Payables_and_P2P.py": ":material/request_quote:", "4_Collections_and_revenue.py": ":material/payments:"}
+    nav["Accounting"] = [st.Page(os.path.relpath(p, _here), icon=_ops_icons.get(os.path.basename(p), ":material/description:"))
+                         for p in ops if not os.path.basename(p).startswith("_")] + nav["Accounting"]
 _pg = st.navigation(nav, expanded=True)
 T.page_nav(nav)
 T.top_filters(extra_versions=["Scenario"], page="about" if getattr(_pg, "title", "") == "About this demo" else (getattr(_pg, "url_path", None) or st.session_state.get("_page", "")))

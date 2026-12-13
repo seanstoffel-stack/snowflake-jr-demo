@@ -249,6 +249,7 @@ label[data-baseweb="checkbox"] div[role="checkbox"] { }
 section[data-testid="stSidebar"] .stMarkdown p { font-size: 0.82rem; }
 [data-testid="stSidebarNav"] a span, [data-testid="stSidebarNavLink"] span { font-size: 0.9rem; }
 [data-testid="stSidebarNavSeparator"] { margin: 0.3rem 0; }
+[data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
 [data-testid="stNavSectionHeader"] { color: %(NAVY)s; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 0.72rem; }
 h1, h2, h3 { color: %(NAVY)s; font-weight: 650; letter-spacing: -0.01em; }
 h3 { font-size: 1.05rem; margin-top: .6rem; }
@@ -680,7 +681,7 @@ def top_filters(extra_versions: Sequence[str] = (), page: str = "") -> Filters:
         f = st.session_state.get("sj_filters") or Filters()
         return f
     box = st.expander("Filters: version, year, time, department, basis", expanded=False) if is_phone() else st.container(border=True)
-    c = box.columns([2.2, 1.2, 1.9, 2.0, 3.2])
+    c = box.columns([1.9, 1.35, 2.55, 2.0, 3.1])
     ver = c[0].selectbox("Version", versions, key="g_version")
     fy_default = 2028 if ver in ("Working Forecast",) or ver not in VERSIONS else 2027
     years = [2027] if ver in FY2027_ONLY else [y for y in FISCAL_YEARS if (y >= 2028) == (ver != "Actual")]

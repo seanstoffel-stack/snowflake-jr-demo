@@ -33,6 +33,9 @@ with c2:
 - **Snowflake ML and AI output is fixed or placeholder.** The FY2028 90% likely range (the Board pack, ML page) uses the values from the live run,
   anomaly flags use a simple rolling rule, and AI-written notes on the operations pages show placeholder text.
 - **Read-only.** Edits, approvals and comments are switched off.
+
+**Snowflake source code:** the setup SQL, semantic view, Cortex Agent and Streamlit-in-Snowflake app are in
+[github.com/seanstoffel-stack/snowflake-fpa-forecast](https://github.com/seanstoffel-stack/snowflake-fpa-forecast).
 """))
 
 T.card_title("Where to look")
