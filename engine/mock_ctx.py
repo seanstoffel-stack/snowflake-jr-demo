@@ -102,7 +102,7 @@ def q_gl():
 
 def q_kpi():
     rows = [dict(VERSION="ACTUAL", FISCAL_YEAR=y, NRR=n, CUSTOMERS_1M=c, G2000_CUSTOMERS=g2, RPO_USD=None, CRPO_USD=None, DEFERRED_REVENUE_USD=None)
-            for y, n, c, g2 in [(2025, 1.2243, 4, 9), (2026, 1.2238, 6, 11), (2027, 1.2270, 8, 12)]]
+            for y, n, c, g2 in [(2025, 1.2243, 2, 10), (2026, 1.2238, 6, 12), (2027, 1.2270, 7, 13)]]   # pinned to live PLAN.KPI_ANNUAL (Dec 13, 2026)
     rows[-1].update(RPO_USD=37699489.55, CRPO_USD=19368322.10, DEFERRED_REVENUE_USD=5202900.48)
     return pd.DataFrame(rows)
 
