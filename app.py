@@ -290,10 +290,12 @@ def page_dashboard():
             h = hc.groupby(["PERIOD", "DEPT_ID"])["ENDING_HEADCOUNT"].sum().reset_index()
             h["Department"] = h["DEPT_ID"].map(T.DEPT_NAMES)
             ch = alt.Chart(h[h["PERIOD"] >= "2024-02-01"]).mark_area(opacity=0.9).encode(
-                x=alt.X("PERIOD:T", title=None, axis=alt.Axis(format="%Y-%m-%d")), y=alt.Y("ENDING_HEADCOUNT:Q", title="Employees", stack=True),
-                color=alt.Color("Department:N", scale=alt.Scale(range=T.PALETTE)), tooltip=["Department", "ENDING_HEADCOUNT", alt.Tooltip("PERIOD:T", format="%Y-%m-%d")])
+                x=alt.X("PERIOD:T", title=None, axis=T.month_axis()), y=alt.Y("ENDING_HEADCOUNT:Q", title="Employees", stack=True),
+                color=alt.Color("Department:N", scale=alt.Scale(range=T.PALETTE), legend=alt.Legend(title="Department")),
+                tooltip=["Department", "ENDING_HEADCOUNT", alt.Tooltip("PERIOD:T", format="%b %Y")])
             rule = alt.Chart(pd.DataFrame({"x": [pd.Timestamp("2027-02-01")]})).mark_rule(strokeDash=[4, 3], color=T.GREY).encode(x="x:T")
             T.show_chart(ch + rule, 260)
+            T.note("Each band is ending headcount by department. The dashed line is February 2027: actuals are to the left, and the working forecast is to the right.")
     T.note(T.as_of())
 
 
@@ -686,7 +688,8 @@ def page_headcount():
                                                                               T.fmt_count(cur + (what_p["reqs"].iloc[-1] if not what_p.empty else 0)))},
         {"label": "FY2028 people-cost saving", "value": T.fmt_num(save, f.unit), "good": save > 0 if save else None},
         {"label": "FY2028 non-GAAP op margin", "value": "%s → %s" % (T.fmt_pct(m_base), T.fmt_pct(m_new)) if m_base is not None else "–"},
-        {"label": "GL vs roster people cost FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–", "delta": "GL minus roster · accounts 6000, 5100, 5200"},
+        {"label": "Calculated personnel cost vs. GL actuals, FY2027", "value": T.fmt_pct(tie_pct, 2) if tie_pct is not None else "–",
+         "delta": "GL actuals minus calculated cost · accounts 6000, 5100, 5200"},
     ])
     t1, t2, t3, t4, t5 = st.tabs(["Workforce plan", "Roster", "Open requisitions", "Hires vs plan & attrition", "GL tie-out"])
     with t1:
@@ -716,13 +719,16 @@ def page_headcount():
             c1, c2 = st.columns(2)
             with c1:
                 T.card_title("FY2028 headcount: plan vs what-if")
-                ch = alt.Chart(ch_d).mark_line(point=True).encode(x=alt.X("PERIOD:T", title=None, axis=alt.Axis(format="%Y-%m-%d")),
-                    y=alt.Y("Headcount:Q", scale=alt.Scale(zero=False)), color=alt.Color("Plan:N", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
+                ch = alt.Chart(ch_d).mark_line(point=True).encode(
+                    x=alt.X("PERIOD:T", title=None, axis=T.month_axis()),
+                    y=alt.Y("Headcount:Q", title="Headcount", scale=alt.Scale(zero=False)),
+                    color=alt.Color("Plan:N", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
                 T.show_chart(ch, 240, "stroke")
             with c2:
                 T.card_title("New-hire people cost by month")
                 ch_d["Value"] = ch_d["cost"] / T.UNITS[f.unit]
-                ch = alt.Chart(ch_d).mark_bar(opacity=0.85).encode(x=alt.X("yearmonth(PERIOD):T", title=None), xOffset="Plan:N",
+                ch = alt.Chart(ch_d).mark_bar(opacity=0.85).encode(
+                    x=alt.X("yearmonth(PERIOD):T", title=None, axis=T.month_axis()), xOffset="Plan:N",
                     y=alt.Y("Value:Q", title=f.unit), color=alt.Color("Plan:N", scale=alt.Scale(range=[T.BLUE, T.AMBER])))
                 T.show_chart(ch, 240)
     with t2:
@@ -780,8 +786,8 @@ def page_headcount():
                 h["Department"] = h["DEPT_ID"].map(T.DEPT_NAMES)
                 m = h.melt(id_vars="Department", value_vars=["ACTUAL_HIRES", "PLANNED_HIRES"], var_name="k", value_name="Hires")
                 m["k"] = m["k"].map({"ACTUAL_HIRES": "Actual", "PLANNED_HIRES": "Plan"})
-                ch = alt.Chart(m).mark_bar().encode(y=alt.Y("Department:N", title=None), x="Hires:Q", yOffset="k:N",
-                                                    color=alt.Color("k:N", scale=alt.Scale(domain=["Actual", "Plan"], range=[T.NAVY, T.GREY])))
+                ch = alt.Chart(m).mark_bar().encode(y=alt.Y("Department:N", title=None, axis=alt.Axis(labelLimit=0)), x=alt.X("Hires:Q", title="Hires"), yOffset="k:N",
+                                                    color=alt.Color("k:N", title="Actual or plan", scale=alt.Scale(domain=["Actual", "Plan"], range=[T.NAVY, T.GREY])))
                 T.show_chart(ch, 260)
         with c2:
             T.card_title("Planned attrition, FY2028 (backfilled)")
@@ -798,11 +804,11 @@ def page_headcount():
             r = rec[rec["DEPT_ID"].isin(depts)].groupby("FISCAL_YEAR")[["ROSTER_PEOPLE_COST_USD", "GL_PEOPLE_COST_USD", "DIFFERENCE_USD"]].sum().reset_index()
             r["Line"] = "FY" + r["FISCAL_YEAR"].astype(str)
             r["Difference %"] = r["DIFFERENCE_USD"] / r["ROSTER_PEOPLE_COST_USD"]
-            out = r.rename(columns={"ROSTER_PEOPLE_COST_USD": "Roster people cost", "GL_PEOPLE_COST_USD": "GL people cost", "DIFFERENCE_USD": "Difference"})
-            T.card_title("Roster vs general ledger people cost")
-            T.render_grid(out.assign(_fmt="money"), "Line", ["Roster people cost", "GL people cost", "Difference"], unit=f.unit, fmt_col="_fmt")
-            T.note("Roster people cost is the monthly cash cost of everyone employed at month end, summed for the year. GL people cost is accounts 6000 (sales, marketing, R&D, G&A), 5100 (support) and 5200 (professional services). "
-                   "Difference = GL minus roster, a synthetic accrual true-up, within about ±0.6% of roster by department for the year.")
+            T.card_title("Calculated personnel cost vs. GL actuals")
+            out = r.rename(columns={"ROSTER_PEOPLE_COST_USD": "Calculated personnel cost", "GL_PEOPLE_COST_USD": "GL actuals", "DIFFERENCE_USD": "Difference"})
+            T.render_grid(out.assign(_fmt="money"), "Line", ["Calculated personnel cost", "GL actuals", "Difference"], unit=f.unit, fmt_col="_fmt")
+            T.note("Calculated personnel cost is the monthly cash cost of everyone employed at month end, summed for the year. GL actuals are accounts 6000 (sales, marketing, R&D, G&A), 5100 (support) and 5200 (professional services). "
+                   "Difference = GL actuals minus calculated cost, a synthetic accrual true-up, within about ±0.6% of the calculated cost by department for the year.")
 
 
 def page_scenarios():
