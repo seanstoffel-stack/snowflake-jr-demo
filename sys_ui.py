@@ -210,7 +210,8 @@ def esc(text: str) -> str:
 def table(df, *a, **k):
     """st.dataframe with date columns shown as YYYY-MM-DD (no midnight timestamps)."""
     if isinstance(df, pd.DataFrame):
-        df = T.to_k(df, [c for c in df.columns if c in _PENDING_K])
+        kcols = [c for c in df.columns if c in _PENDING_K]
+        df = T.to_k(df, kcols).rename(columns={c: "%s ($K)" % c for c in kcols})   # the HTML table ignores column_config, so put the unit in the header here
         _PENDING_K.clear()
         for c in df.columns:
             if pd.api.types.is_datetime64_any_dtype(df[c]):
