@@ -30,7 +30,7 @@ with c2:
     st.markdown(T.md_safe("""
 - **Same pages, same numbers.** The pages run unchanged on the synthetic seed data (CSV files in this app), with no connection to Snowflake.
 - **Recorded agent answers** replace the live "Ask the agent" chat: real questions and the agent's actual answers and SQL, captured from the live trial.
-- **Snowflake ML and AI output is fixed or placeholder.** The FY2028 90% likely range (the Board pack, ML page) uses the values from the live run,
+- **Snowflake ML and AI output is fixed or placeholder.** The FY2028 90% likely range (ML forecast page) uses the values from the live run,
   anomaly flags use a simple rolling rule, and AI-written notes on the operations pages show placeholder text.
 - **Read-only.** Edits, approvals and comments are switched off.
 
@@ -40,8 +40,8 @@ with c2:
 
 T.card_title("Where to look")
 st.markdown(T.md_safe("""
-Use the menu on the left (or **Menu: jump to any page** at the top of each page).
-Good starting points: **Executive dashboard**, **Board pack** (FY2028 outlook with its likely range), **Non-GAAP bridge**,
+Open the menu with the arrow at the top left (or use **Menu: jump to any page** at the top of each page).
+Good starting points: **Executive dashboard**, **Income statement**, **Non-GAAP bridge**,
 **Budget cases & forecasts**, **Scenarios** (move the sliders), and **Recorded agent answers**.
 """))
 T.note("Sean Stoffel · personal project · synthetic data · built with AI-assisted development")
