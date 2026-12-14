@@ -19,14 +19,14 @@ if len(args) > 1: SHOTS = args[1]
 PAGES = [  # (url path, exact page title, i.e. the page's own H1)
     ("", "About this demo"), ("dashboard", "Executive dashboard"), ("pnl", "Income statement"),
     ("statements", "Financial statements explorer"), ("gaap", "GAAP vs non-GAAP"), ("bridge", "GAAP to non-GAAP bridge"),
-    ("cash", "Cash & balance sheet"), ("revenue", "Revenue"), ("board_pack", "Board pack"),
+    ("cash", "Cash & balance sheet"), ("revenue", "Revenue"),
     ("plan_compare", "Budget cases & forecasts"), ("line_items", "Line-item planning"), ("scenarios", "Scenario planning"),
     ("headcount", "Workforce planning"), ("headcount_detail", "Headcount detail"), ("opex", "Operating expense sheet"),
     ("cloud", "Cloud spend"), ("assets", "Fixed assets"), ("assumptions", "Assumptions"), ("ml", "ML forecast & anomalies"),
     ("Close_and_controls", "Close & controls"), ("Reconciliations", "Reconciliations & journal review"),
     ("Payables_and_P2P", "Payables & procure-to-pay"), ("Collections_and_revenue", "Collections & revenue"),
     ("journals", "Journal entries"), ("revrec", "Revenue recognition"), ("leases", "Leases & prepaids"), ("tax", "Tax"), ("treasury", "Treasury"), ("consolidation", "Consolidation"),
-    ("master_data", "Master data"), ("versions", "Version management"), ("security", "Users, roles & SOX"),
+    ("master_data", "Master data"), ("versions", "Version management"), ("security", "Roles, users & SOX"),
     ("mentions", "Comments & mentions"), ("agent", "Recorded agent answers"),
 ]
 BAD = ("not loaded yet", "Run the setup scripts", "No data for the selected filters", "could not answer")
