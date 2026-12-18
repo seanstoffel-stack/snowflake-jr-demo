@@ -177,6 +177,7 @@ streamlit run app.py
 ## Checks
 ```
 python3 scripts/check_figures.py   # key figures (e.g. FY2027 revenue $48,329.3K, Board range $57,211K to $64,211K)
+python3 scripts/check_recorded_answers.py   # every figure in the recorded agent answers, recalculated from the data
 python3 scripts/privacy_scan.py    # account ids, emails, phones, addresses, credentials
 python3 scripts/smoke_test.py      # loads every page in a headless browser (needs playwright and Chrome); add --width 390 for phones
 ```
