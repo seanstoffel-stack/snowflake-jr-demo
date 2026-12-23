@@ -106,7 +106,7 @@ The first four Accounting pages are the operations modules. Their files live in 
 
 | Page | What it shows |
 |---|---|
-| Recorded agent answers | Four questions asked of the Snowflake Cortex Agent on the live trial (December 12, 2026), with the recorded answer text and the SQL the agent generated. This copy cannot call the agent or take a new question. `scripts/check_recorded_answers.py` recalculates the figures in those answers from the local data. |
+| Recorded agent answers | Four questions asked of the Snowflake Cortex Agent on the live trial (December 12, 2026), with the recorded answer text and the SQL for each answer. Answer 4's SQL includes a gap column, non-GAAP operating income minus GAAP operating income, so the quoted gap is copied from SQL. This copy cannot call the agent or take a new question. `scripts/check_recorded_answers.py` recalculates the figures from the local data and fails any figure that is not in that answer's SQL result. |
 
 ## Architecture and data flow
 
@@ -239,7 +239,7 @@ All files are synthetic. Row counts below are data rows, excluding the header.
 | `data/system/comments.csv` | 8 | Cell comments and mentions |
 | `data/system/audit_log.csv` | 6 | Seeded audit events |
 
-`recorded_answers.json` holds the four recorded agent questions, answers, and SQL.
+`recorded_answers.json` holds the four recorded agent questions, answers, SQL, and the SQL result rows recomputed from the seed data.
 
 ## Run it locally
 
@@ -272,7 +272,7 @@ python3 engine/verify_local.py
 ```
 
 - `scripts/check_figures.py` asserts selected FY2027, Q3, forecast, KPI, and recorded-answer figures against the local model.
-- `scripts/check_recorded_answers.py` recalculates every figure in `recorded_answers.json`.
+- `scripts/check_recorded_answers.py` recalculates every figure in `recorded_answers.json` and fails any figure that is not in that answer's SQL result.
 - `scripts/privacy_scan.py` looks for account identifiers, emails, phone numbers, addresses, credentials, and names that should not appear.
 - `engine/verify_local.py` prints the driver-model base case and the named scenarios.
 
@@ -298,7 +298,7 @@ Community Cloud sleeps idle apps. `.github/workflows/keep-alive.yml` runs every 
 app.py                      Streamlit entry: navigation and the reporting / FP&A pages
 about.py                    About this demo
 recorded_answers.py         Recorded Cortex Agent answers
-recorded_answers.json       Captured questions, answers, and SQL
+recorded_answers.json       Captured questions, answers, SQL, and SQL result rows
 theme.py                    Layout, filters, query helper, formatting
 fpa_data.py                 SQL strings and cached loaders
 sys_ui.py                   Finance-system explorer, filters, write helper

@@ -35,3 +35,4 @@ for num, body in zip(blocks[0::2], blocks[1::2]):
 assert [o["n"] for o in out] == sorted(PASSED), [o["n"] for o in out]
 json.dump(out, open(OUT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("wrote", os.path.relpath(OUT), len(out), "answers")
+print("recompute SQL result rows with: python3 scripts/check_recorded_answers.py --write-results")
