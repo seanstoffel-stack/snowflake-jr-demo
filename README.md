@@ -262,6 +262,8 @@ streamlit run app.py --server.headless true
 
 ### Checks
 
+End-to-end verification steps for a coding agent: [verify.md](verify.md).
+
 These scripts are in the repo. The first three need only `requirements.txt`:
 
 ```
